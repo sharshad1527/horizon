@@ -302,7 +302,7 @@ impl Launcher {
         };
         match play_press(
             ready,
-            if horizon_launcher::developer_offline::selected() {
+            if self.offline_selected() {
                 Some(true)
             } else {
                 self.owner

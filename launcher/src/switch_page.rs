@@ -7,11 +7,21 @@ impl Launcher {
     pub(super) fn who_plays(&self) -> (String, &'static str) {
         match self.accounts.selected() {
             Some(a) => (a.name.clone(), tr("Microsoft account")),
+            None if self.settings.offline_play => (
+                horizon_launcher::offline::name(&self.settings)
+                    .unwrap_or_else(|| tr("Offline player").to_string()),
+                tr("Offline"),
+            ),
             None => (String::new(), tr("Sign in with Microsoft")),
         }
     }
 
     pub(super) fn play_as(&mut self, uuid: &str) {
+        // A Microsoft account plays: the offline profile is no longer selected.
+        if self.settings.offline_play {
+            self.settings.offline_play = false;
+            self.save_settings();
+        }
         let mut accounts = Accounts::load();
         let done = accounts.play_as(uuid).and_then(|()| accounts.save());
         match done {

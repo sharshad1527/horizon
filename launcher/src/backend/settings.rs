@@ -181,6 +181,14 @@ pub struct Settings {
     /// move even when the system asks for less.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reduce_motion: Option<bool>,
+    /// The player chose to play offline, without a Microsoft account (`offline`): the game
+    /// starts single player only.
+    #[serde(default)]
+    pub offline_play: bool,
+    /// The offline player's name: 1 to 16 printable ASCII characters. Empty keeps the game's
+    /// own (`horizon-player.txt`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub offline_name: String,
 }
 
 impl Settings {

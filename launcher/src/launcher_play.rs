@@ -357,6 +357,15 @@ impl Launcher {
         true
     }
 
+    /// Whether the game plays without an account: the player's offline choice (Settings'
+    /// Account section) for a Horizon instance, or the developer option. Java instances
+    /// always need one.
+    pub(crate) fn offline_selected(&self) -> bool {
+        let horizon = self.selected_instance().is_none_or(|i| i.java.is_none());
+        (horizon && self.settings.offline_play)
+            || horizon_launcher::developer_offline::selected()
+    }
+
     pub(crate) fn play(&mut self) {
         let id = self
             .selected_instance()
@@ -641,7 +650,7 @@ impl Launcher {
                 }
             }
             say("reading the sign-in", tr("Reading the sign-in…"));
-            let session = if horizon_launcher::developer_offline::enabled(&tag) {
+            let session = if horizon_launcher::offline::enabled(&tag) {
                 Ok(None)
             } else {
                 account::session_for_game(&backend::game_home()).map(Some)

@@ -316,9 +316,7 @@ impl Launcher {
                     ],
                 ),
                 // Signed out, the button says "Sign in to play": the line says the same.
-                None if self.owner == Some(false)
-                    && !horizon_launcher::developer_offline::selected() =>
-                {
+                None if self.owner == Some(false) && !self.offline_selected() => {
                     tr("You haven't played this one yet. Sign in to start.").into()
                 }
                 None => tr("You haven't played this one yet. Press Play to start.").into(),
@@ -711,7 +709,7 @@ impl Launcher {
                 )
             }
             None => {
-                let owner = if horizon_launcher::developer_offline::selected() {
+                let owner = if self.offline_selected() {
                     Some(true)
                 } else {
                     self.owner

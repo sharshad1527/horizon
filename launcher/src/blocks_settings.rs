@@ -599,6 +599,123 @@ impl Launcher {
         horizon_launcher::proxy::announce(self.settings.proxy.clone());
     }
 
+    /// Settings' offline play (`offline`): the switch that plays without a Microsoft account,
+    /// and the player's name (1 to 16 printable ASCII characters; empty keeps the game's own).
+    pub(crate) fn offline_row(&mut self, n: usize, cx: &mut Context<Self>) -> Div {
+        let t = self.theme;
+        let glass = t.glass;
+        let focused = self.offline_focused;
+        let on = self.settings.offline_play;
+        let toggle = switch("offline-play", on, &t).on_click(cx.listener(
+            |this, _: &ClickEvent, window, cx| {
+                this.settings.offline_play = !this.settings.offline_play;
+                if this.settings.offline_play {
+                    // The offline profile plays instead of a Microsoft account.
+                    let mut accounts = Accounts::load();
+                    accounts.selected = None;
+                    if accounts.save().is_ok() {
+                        this.accounts = accounts;
+                    }
+                    // Ready to type the name.
+                    window.focus(&this.offline_focus, cx);
+                }
+                this.save_settings();
+                cx.notify();
+            },
+        ));
+        let placeholder = tr("The game's own name");
+        let field = div()
+            .id("offline-name")
+            .track_focus(&self.offline_focus)
+            .flex()
+            .items_center()
+            .w(px(300.))
+            .h(px(30.))
+            .px(px(12.))
+            .overflow_hidden()
+            .border_2()
+            .border_color(if focused { t.accent } else { t.outline })
+            .bg(t.well)
+            .font_family(theme::MONO)
+            .text_size(px(12.))
+            .cursor_text()
+            .child(if glass {
+                line_edit::content_in_width(&self.offline_input, &t, focused, placeholder)
+            } else {
+                line_edit::content_with(
+                    &self.offline_input,
+                    &t,
+                    focused,
+                    false,
+                    false,
+                    placeholder.into(),
+                )
+            })
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                window.focus(&this.offline_focus, cx);
+                cx.notify();
+            }))
+            .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
+                match line_edit::handle(&mut this.offline_input, ev, cx) {
+                    line_edit::Key::Pass => return,
+                    line_edit::Key::Escape => window.blur(cx),
+                    line_edit::Key::Edited => this.save_offline_name(),
+                    _ => {}
+                }
+                cx.stop_propagation();
+                cx.notify();
+            }));
+        let field = line_edit::mouse(field, cx, |this| &mut this.offline_input);
+        // A half-typed name is no reason to complain; one left behind is.
+        let detail = match (
+            focused,
+            horizon_launcher::offline::refuse_name(self.offline_input.text()),
+        ) {
+            (false, Some(why)) => div().text_color(t.danger).child(why).into_any_element(),
+            _ => div()
+                .child(tr(
+                    "Play without a Microsoft account: as the name below (empty keeps the \
+                     game's own). Servers that allow offline players work; official servers \
+                     will refuse you.",
+                ))
+                .into_any_element(),
+        };
+        if glass {
+            return glass_ui::setting_row_stacked(
+                tr("Play offline"),
+                Some(detail),
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.))
+                    .child(toggle)
+                    .child(glass_ui::wide_field(field, focused))
+                    .into_any_element(),
+            );
+        }
+        index_row(
+            n,
+            tr("Play offline"),
+            Some(detail),
+            Some(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(toggle)
+                    .child(field.into_any_element())
+                    .into_any_element(),
+            ),
+            &t,
+        )
+    }
+
+    /// Keeps the offline player's name in `settings.json`.
+    pub(crate) fn save_offline_name(&mut self) {
+        self.settings.offline_name = self.offline_input.text().trim().to_owned();
+        self.save_settings();
+    }
+
     /// Settings' Microsoft accounts: who is signed in and plays, the sign-in with its code. The
     /// rows are numbered from 01; returns them and how many there are.
     pub(crate) fn account_rows(&mut self, cx: &mut Context<Self>) -> (Div, usize) {
@@ -613,6 +730,8 @@ impl Launcher {
             action,
             &t,
         ));
+        n += 1;
+        rows = rows.child(self.offline_row(n, cx));
         (rows, n)
     }
 
@@ -636,6 +755,9 @@ impl Launcher {
                             if accounts.save().is_ok() {
                                 this.accounts = accounts;
                             }
+                            // Play offline for real: the offline profile is on.
+                            this.settings.offline_play = true;
+                            this.save_settings();
                             cx.notify();
                         }),
                     ),

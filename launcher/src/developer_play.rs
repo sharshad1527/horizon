@@ -38,15 +38,19 @@ impl Launcher {
                     self.client_error = Some(e);
                 }
             } else {
-                if let Err(error) = horizon_launcher::developer_offline::require_capability(&tag) {
-                    self.client_error = Some(error);
-                    self.starting_pack = None;
-                    self.joining = None;
-                    self.quick_play = None;
-                    return;
+                if horizon_launcher::offline::developer_option() {
+                    if let Err(error) =
+                        horizon_launcher::developer_offline::require_capability(&tag)
+                    {
+                        self.client_error = Some(error);
+                        self.starting_pack = None;
+                        self.joining = None;
+                        self.quick_play = None;
+                        return;
+                    }
                 }
-                horizon_launcher::developer_offline::mark(&mut cmd);
-                self.client_error = Some(tr(horizon_launcher::developer_offline::NOTICE).into());
+                horizon_launcher::offline::mark(&mut cmd);
+                self.client_error = Some(tr(horizon_launcher::offline::NOTICE).into());
             }
             self.accounts = Accounts::load();
             // A pack's Play button plays that pack; Play plays the selected instance.

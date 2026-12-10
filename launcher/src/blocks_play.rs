@@ -119,9 +119,10 @@ impl Launcher {
         let steps = self.preparing.then(|| self.steps(&version, left));
 
         // Not prepared: an owner can have Horizon download Minecraft from Mojang; without an
-        // owner there is nothing to play, so signing in comes first.
+        // owner there is nothing to play, so signing in comes first. An offline player has no
+        // owner to download for, but can still prepare from their own install.
         let first = (!prepared && !self.preparing)
-            .then_some(self.owner)
+            .then_some(if self.offline_selected() { None } else { self.owner })
             .flatten();
         // No launcher folder with Minecraft on this computer: an owner needs none.
         let no_install = self.settings.minecraft_dir.is_none();

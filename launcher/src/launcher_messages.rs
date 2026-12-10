@@ -587,6 +587,11 @@ impl Launcher {
                     self.auth_busy.remove(&account.uuid);
                     self.sign_in_target = None;
                     self.accounts = Accounts::load();
+                    // A Microsoft account plays: the offline profile is no longer selected.
+                    if self.settings.offline_play {
+                        self.settings.offline_play = false;
+                        self.save_settings();
+                    }
                     self.load_profile_heads();
                     self.load_auth_statuses(false);
                     // Sign-in refuses accounts that don't own the game.
